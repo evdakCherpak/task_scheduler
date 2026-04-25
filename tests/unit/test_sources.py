@@ -65,6 +65,34 @@ class TestGenTaskSource:
         second = [task.id for task in source.put_tasks()]
         assert first != second
 
+    def test_infinite_yields_more_than_count(self):
+        source = GenTaskSource(
+            count=2, task_type="ping", description="desc", priority=5, infinite=True
+        )
+        tasks = []
+        for i, task in enumerate(source.put_tasks()):
+            tasks.append(task)
+            if i >= 9:
+                break
+        assert len(tasks) == 10
+
+    def test_infinite_skips_count_validation(self):
+        GenTaskSource(
+            count=0, task_type="ping", description="desc", priority=5, infinite=True
+        )
+
+    def test_infinite_payload_carries_running_number(self):
+        source = GenTaskSource(
+            count=0, task_type="ping", description="desc", priority=5, infinite=True
+        )
+        first_five = []
+        for i, task in enumerate(source.put_tasks()):
+            first_five.append(task)
+            if i >= 4:
+                break
+        numbers = [task.payload["number"] for task in first_five]
+        assert numbers == [0, 1, 2, 3, 4]
+
 
 class TestAPITaskSource:
     def test_normal_call(self, api_source):

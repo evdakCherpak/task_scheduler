@@ -25,7 +25,7 @@ class GenTaskSource:
 
     def put_tasks(self) -> Iterator[Task]:
         if self.infinite:
-            main_logger.debug(f"GenTaskSource: бесконечная генерация задач типа {self.task_type!r}")
+            main_logger.debug(f"GenTaskSource: бесконечная генерация задач типа {self.task_type}")
             i = 0
             while True:
                 yield Task(
@@ -36,7 +36,7 @@ class GenTaskSource:
                 )
                 i += 1
         else:
-            main_logger.debug(f"GenTaskSource: генерация {self.count} задач типа {self.task_type!r}")
+            main_logger.debug(f"GenTaskSource: генерация {self.count} задач типа {self.task_type}")
             for i in range(self.count):
                 yield Task(
                     task_type=self.task_type,

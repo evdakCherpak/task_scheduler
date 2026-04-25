@@ -12,30 +12,27 @@ class Transmitter:
 
     def add_source(self, source: TaskSourceProtocol) -> None:
         self.sources.append(source)
-        main_logger.debug(f"Источник добавлен в transmitter: {type(source).__name__}")
 
     def iter_tasks(self) -> Iterator[Task]:
         main_logger.debug(f"Transmitter: берет задачи из {len(self.sources)} источников")
-        iters: list[tuple[str, Iterator[Task]]] = [
-            (type(src).__name__, iter(src.put_tasks())) for src in self.sources
-        ]
+        iters = [iter(src.put_tasks()) for src in self.sources]
         while iters:
-            alive: list[tuple[str, Iterator[Task]]] = []
-            for name, task_gen in iters:
+            alive = []
+            for task_gen in iters:
                 try:
                     yield next(task_gen)
-                    alive.append((name, task_gen))
+                    alive.append(task_gen)
                 except StopIteration:
-                    main_logger.debug(f"Источник {name} исчерпан")
+                    pass
             iters = alive
 
     def push(self, queue: TaskQueue, max_tasks: int | None = None) -> int:
         count = 0
         for task in self.iter_tasks():
-            queue.put(task)
-            count += 1
             if max_tasks is not None and count >= max_tasks:
                 main_logger.debug(f"Transmitter.push: достигнут лимит {max_tasks}")
                 break
+            queue.put(task)
+            count += 1
         main_logger.info(f"Transmitter.push: в очередь поставлено {count} задач")
         return count

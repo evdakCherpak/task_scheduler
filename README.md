@@ -1,38 +1,56 @@
 # Task Scheduler
 
-Пет-проект: планировщик задач с подключаемыми источниками и консольным выводом.
+Учебный пет-проект: in-memory обработка фоновых задач на Python с приоритетной очередью, ленивыми фильтрами и подключаемыми источниками.
 
-## Структура проекта
+## Модули
 
-- **`src/models/`** — модель задачи (`Task`: id UUID, payload), протокол источника (`TaskSourceProtocol.put_tasks()`)
-- **`src/core/`** — планировщик (`Scheduler`: добавление источников, итерация по задачам) и CLI (вывод списка задач в консоль)
-- **`src/sources/`** — источники задач: файл в формате JSONL, генератор по количеству и сообщению, заглушка API; реестр фабрик (`SRCRegistry`) и настройка по умолчанию (`registry_setup`)
-- **`src/utils/`** — конфиг логирования (папка `logs/` в корне проекта, ротация файлов) и общий логгер
-- **`src/main.py`** — точка входа: поднимает реестр, вешает три источника на планировщик, запускает CLI
+- **Источник** — реализация `TaskSourceProtocol` (`put_tasks() -> Iterator[Task]`). Источники не связаны наследованием, проверка контракта через `@runtime_checkable Protocol`.
+- **Transmitter** — подключает источники к очереди. `iter_tasks()` берёт по одной задаче из каждого источника, чтобы бесконечный источник не блокировал остальные. `push(queue, max_tasks=None)` сливает задачи в очередь.
+- **TaskQueue** — приоритетная очередь на `heapq` с FIFO внутри одного приоритета. `__iter__` делает снимок → можно обходить повторно. Фильтры (`filter_by_*`, `iter_pending`, `take`) — ленивые генераторы.
+- **CLI** — потребитель очереди с примерами фильтров.
 
-Расширение: новые источники реализуют `TaskSourceProtocol` и регистрируются в реестре; в `main` добавляются вызовы `scheduler.add_source(registry.get(...))`.
+## Структура
+
+```
+src/
+├── domain/                 # Чистая модель, без IO
+│   ├── task.py             # Task + TaskStatus, дескрипторы и computed properties
+│   ├── task_descriptors.py # Дескрипторы валидации полей Task
+│   ├── exceptions.py       # Иерархия TaskError
+│   └── source_protocol.py  # TaskSourceProtocol (Protocol + runtime_checkable)
+├── app/                    # Прикладной слой
+│   ├── transmitter.py      # Сборка задач из каждого источника + push в очередь
+│   ├── queue.py            # TaskQueue (heapq) + TaskIterator + ленивые фильтры
+│   └── sources/            # Конкретные источники + реестр фабрик
+│       ├── registry.py
+│       ├── setup_registry.py
+│       ├── file_source.py
+│       ├── gen_source.py   # Поддерживает infinite=True
+│       └── api_source.py
+├── delivery/
+│   └── cli.py              # Демонстрация повторного обхода и цепочек фильтров
+├── infra/
+│   ├── config.py           # dictConfig для логгера
+│   └── logger.py           # main_logger
+└── main.py                 # source → transmitter → queue → cli
+
+tests/unit/                 # pytest, фикстуры в conftest.py
+fake_data/tasks.json        # JSONL для FileTaskSource
+logs/                       # Логи (создаются при запуске)
+```
 
 ## Установка и запуск
 
 ```bash
-pip install -r requirements.txt
-#или
 uv sync
-
-python3 -m src.main
+uv run python -m src.main
 ```
 
-Ожидается файл `fake_data/tasks.json` в формате JSONL (одна строка — один JSON с полями `id` (UUID-строка) и `payload`).
+Ожидается файл `fake_data/tasks.json` в формате JSONL (одна строка — один JSON с полями `task_type`, `description`, `priority`, `payload`).
 
 ## Тесты
 
 ```bash
 uv run pytest tests/ -v
-uv run pytest tests/ --cov=src
+uv run pytest tests/ --cov=src --cov-report=term-missing
 ```
-
-Тесты в `tests/unit/`: модель задачи, протокол, реестр, планировщик, источники (файл, генератор, API), CLI; фикстуры в `conftest.py`.
-
-## TODO
-
-Изменить архитектуру на ту, что у Савелия (Adapters, Controllers, Models, Service)

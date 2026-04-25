@@ -4,7 +4,6 @@ from collections.abc import Iterator
 from typing import Self
 
 from src.domain.task import Task, TaskStatus
-from src.infra.logger import main_logger
 
 
 class TaskQueue:
@@ -15,13 +14,11 @@ class TaskQueue:
     def put(self, task: Task) -> None:
         entry = (-task.priority, next(self.counter), task)
         heapq.heappush(self.heap, entry)
-        main_logger.debug(f"TaskQueue.put: task={task.id} priority={task.priority}")
 
     def pop(self) -> Task:
         if not self.heap:
             raise IndexError("pop из пустой TaskQueue")
         _, _, task = heapq.heappop(self.heap)
-        main_logger.debug(f"TaskQueue.pop: task={task.id}")
         return task
 
     def __len__(self) -> int:
