@@ -6,15 +6,15 @@
 
 - **Источник** — реализация `TaskSourceProtocol` (`put_tasks() -> Iterator[Task]`). Источники не связаны наследованием, проверка контракта через `@runtime_checkable Protocol`.
 - **Transmitter** — подключает источники к очереди. `iter_tasks()` берёт по одной задаче из каждого источника, чтобы бесконечный источник не блокировал остальные. `push(queue, max_tasks=None)` сливает задачи в очередь.
-- **TaskQueue** — приоритетная очередь на `heapq` с FIFO внутри одного приоритета. `__iter__` делает снимок → можно обходить повторно. Фильтры (`filter_by_*`, `iter_pending`, `take`) — ленивые генераторы.
-- **CLI** — потребитель очереди с примерами фильтров.
+- **TaskQueue** — приоритетная очередь на `heapq` с FIFO внутри одного приоритета. `__iter__` делает копию → можно обходить повторно. Фильтры — ленивые генераторы.
+- **CLI** — вывод примера очереди с фильтрами.
 
 ## Структура
 
 ```
 src/
 ├── domain/                 # Чистая модель, без IO
-│   ├── task.py             # Task + TaskStatus, дескрипторы и computed properties
+│   ├── task.py             # Task + TaskStatus
 │   ├── task_descriptors.py # Дескрипторы валидации полей Task
 │   ├── exceptions.py       # Иерархия TaskError
 │   └── source_protocol.py  # TaskSourceProtocol (Protocol + runtime_checkable)
