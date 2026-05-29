@@ -15,3 +15,9 @@ class InvalidTaskTypeError(TaskError):
 
 class InvalidPayloadError(TaskError):
     ...
+
+class HandlerNotFoundError(TaskError):
+    ...
+
+class HandlerExecutionError(TaskError):
+    ...
