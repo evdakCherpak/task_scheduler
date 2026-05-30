@@ -1,4 +1,4 @@
-from src.domain.source_protocol import TaskSourceProtocol
+from src.app.sources.source_protocol import TaskSourceProtocol
 from src.domain.task import Task
 from src.app.sources.api_source import APITaskSource
 from src.app.sources.file_source import FileTaskSource

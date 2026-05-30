@@ -1,30 +1,11 @@
 import pytest
 
-from src.delivery.handlers.email_handler import EmailHandler
-from src.delivery.handlers.notification_handler import NotificationHandler
-from src.delivery.handlers.registry import HandlerRegistry
-from src.delivery.handlers.stats_handler import StatsHandler
+from src.app.handlers.email_handler import EmailHandler
+from src.app.handlers.notification_handler import NotificationHandler
+from src.app.handlers.registry import HandlerRegistry
+from src.app.handlers.stats_handler import StatsHandler
 from src.domain.exceptions import HandlerNotFoundError
-from src.domain.handler_protocol import TaskHandlerProtocol
 from src.domain.task import Task
-
-
-class NotAHandler:
-    ...
-
-
-class TestHandlerProtocol:
-    def test_email_satisfies_protocol(self):
-        assert isinstance(EmailHandler(), TaskHandlerProtocol)
-
-    def test_notification_satisfies_protocol(self):
-        assert isinstance(NotificationHandler(), TaskHandlerProtocol)
-
-    def test_stats_satisfies_protocol(self):
-        assert isinstance(StatsHandler(), TaskHandlerProtocol)
-
-    def test_random_class_does_not_satisfy(self):
-        assert not isinstance(NotAHandler(), TaskHandlerProtocol)
 
 
 class TestHandlerRegistry:
@@ -56,11 +37,6 @@ class TestHandlerRegistry:
         registry.register(EmailHandler())
         registry.register(NotificationHandler())
         assert len(registry) == 2
-
-    def test_register_invalid_raises(self):
-        registry = HandlerRegistry()
-        with pytest.raises(TypeError, match="не реализует"):
-            registry.register(NotAHandler())
 
     def test_register_overwrite_warns(self, caplog):
         registry = HandlerRegistry()

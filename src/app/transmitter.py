@@ -1,7 +1,7 @@
 from collections.abc import Iterator, Sequence
 
 from src.app.queue import TaskQueue
-from src.domain.source_protocol import TaskSourceProtocol
+from src.app.sources.source_protocol import TaskSourceProtocol
 from src.domain.task import Task
 from src.infra.logger import main_logger
 

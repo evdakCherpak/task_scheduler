@@ -1,5 +1,5 @@
 from typing import Type, Iterator
-from src.domain.source_protocol import TaskSourceProtocol
+from src.app.sources.source_protocol import TaskSourceProtocol
 from src.infra.logger import main_logger
 
 SourceFactory = Type[TaskSourceProtocol]
