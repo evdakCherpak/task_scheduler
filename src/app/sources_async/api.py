@@ -1,8 +1,6 @@
-import asyncio
 from collections.abc import AsyncIterator
 
 from src.domain.task import Task
-from src.infra.logger import main_logger
 
 
 class AsyncAPITaskSource:
@@ -30,7 +28,5 @@ class AsyncAPITaskSource:
     }
 
     async def put_tasks(self) -> AsyncIterator[Task]:
-        main_logger.debug("AsyncAPITaskSource: отдача задач")
         for item in self.FAKE_DATA["tasks"]:
             yield Task.from_dict(item)
-            await asyncio.sleep(0)

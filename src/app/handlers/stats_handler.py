@@ -11,6 +11,5 @@ class StatsHandler:
         self.delay = delay
 
     async def handle_task(self, task: Task) -> None:
-        period = task.payload.get("period", "<unknown>")
-        main_logger.info(f"StatsHandler: пересчёт статистики за {period}")
         await asyncio.sleep(self.delay)
+        main_logger.info(f"Stats recalculated: period={task.payload.get('period')}")

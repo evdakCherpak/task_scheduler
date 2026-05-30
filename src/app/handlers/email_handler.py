@@ -11,7 +11,5 @@ class EmailHandler:
         self.delay = delay
 
     async def handle_task(self, task: Task) -> None:
-        recipient = task.payload.get("to", "<unknown>")
-        main_logger.info(f"EmailHandler: отправка письма на {recipient}")
         await asyncio.sleep(self.delay)
-        main_logger.info(f"EmailHandler: письмо доставлено на {recipient}")
+        main_logger.info(f"Email sent: {task.payload.get('to')}")

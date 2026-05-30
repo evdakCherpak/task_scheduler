@@ -19,7 +19,7 @@ class AsyncFileTaskSource:
 
     def read_file(self) -> list[str]:
         lines = []
-        with open(self.filepath, encoding="urf-8") as f:
+        with open(self.filepath, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line:

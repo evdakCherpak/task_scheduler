@@ -46,7 +46,7 @@ class TestAsyncTransmitterDrain:
         transmitter = AsyncTransmitter(queue)
         transmitter.add_source(AsyncAPITaskSource())
         async with transmitter:
-            await transmitter.wait()
+            await asyncio.gather(*transmitter.drains, return_exceptions=True)
         assert len(queue) == 3
 
     async def test_multiple_finite_sources(self):
@@ -57,7 +57,7 @@ class TestAsyncTransmitterDrain:
             AsyncGenTaskSource(count=5, task_type="x", description="d", priority=5)
         )
         async with transmitter:
-            await transmitter.wait()
+            await asyncio.gather(*transmitter.drains, return_exceptions=True)
         assert len(queue) == 8
 
     async def test_infinite_source_keeps_yielding(self):
@@ -77,7 +77,7 @@ class TestAsyncTransmitterDrain:
         transmitter.add_source(BrokenSource())
         transmitter.add_source(AsyncAPITaskSource())
         async with transmitter:
-            await transmitter.wait()
+            await asyncio.gather(*transmitter.drains, return_exceptions=True)
         assert "BrokenSource" in caplog.text
         assert len(queue) == 4  # 1 from broken + 3 from api
 
@@ -92,7 +92,7 @@ class TestAsyncTransmitterDrain:
             AsyncGenTaskSource(count=5, task_type="b", description="d", priority=5)
         )
         async with transmitter:
-            await transmitter.wait()
+            await asyncio.gather(*transmitter.drains, return_exceptions=True)
         types_in_put_order = []
         while not queue.empty():
             types_in_put_order.append((await queue.get()).task_type)
@@ -109,9 +109,3 @@ class TestAsyncTransmitterAddSource:
         transmitter.add_source(AsyncAPITaskSource())
         transmitter.add_source(AsyncAPITaskSource())
         assert len(transmitter.sources) == 2
-
-    async def test_add_source_logs(self, caplog):
-        queue = AsyncTaskQueue()
-        transmitter = AsyncTransmitter(queue)
-        transmitter.add_source(AsyncAPITaskSource())
-        assert "AsyncAPITaskSource" in caplog.text

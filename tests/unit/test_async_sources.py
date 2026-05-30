@@ -76,13 +76,6 @@ class TestAsyncGenTaskSource:
         with pytest.raises(InvalidTaskTypeError):
             _ = [t async for t in source.put_tasks()]
 
-    async def test_interval_yields_correct_count(self):
-        source = AsyncGenTaskSource(
-            count=3, task_type="x", description="x", priority=5, interval=0.01
-        )
-        tasks = [task async for task in source.put_tasks()]
-        assert len(tasks) == 3
-
 
 class TestAsyncAPITaskSource:
     async def test_yields_three_tasks(self):

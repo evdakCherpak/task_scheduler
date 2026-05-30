@@ -1,52 +1,69 @@
 # Task Scheduler
 
-Учебный пет-проект: in-memory обработка фоновых задач на Python с приоритетной очередью, ленивыми фильтрами и подключаемыми источниками.
+Учебный пет-проект: платформа фоновых задач на Python — синхронная (sync pipeline) и асинхронная (async pipeline) реализация.
 
-## Модули
+## Sync pipeline
 
-- **Источник** — реализация `TaskSourceProtocol` (`put_tasks() -> Iterator[Task]`). Источники не связаны наследованием, проверка контракта через `@runtime_checkable Protocol`.
-- **Transmitter** — подключает источники к очереди. `iter_tasks()` берёт по одной задаче из каждого источника, чтобы бесконечный источник не блокировал остальные. `push(queue, max_tasks=None)` сливает задачи в очередь.
-- **TaskQueue** — приоритетная очередь на `heapq` с FIFO внутри одного приоритета. `__iter__` делает копию → можно обходить повторно. Фильтры — ленивые генераторы.
-- **CLI** — вывод примера очереди с фильтрами.
+```
+[Source]--put_tasks() -> [Transmitter]--push() -> [TaskQueue (heapq)]--iter() -> [CLI]
+```
+
+- Источник — реализация `TaskSourceProtocol` (`put_tasks() -> Iterator[Task]`). Файл, генератор, заглушка API. `@runtime_checkable Protocol` для runtime-проверки в реестре.
+- `Transmitter` — берет по одному изкаждого источника по кругу, чтобы бесконечный источник не блокировал остальные. `push(queue, max_tasks=None)` сливает задачи в очередь.
+- `TaskQueue` — приоритетная очередь на `heapq`. Фильтры (`filter_by_*`, `iter_pending`, `take`) — ленивые генераторы.
+- `CLI` — вывод примера очереди с фильтрами.
+
+Запуск: `uv run python -m src.main`
+
+## Async pipeline
+
+```
+[AsyncSource] -> drain() -> [AsyncTaskQueue]──get -> [Executor] -> dispatch() -> [Handler]
+                            (PriorityQueue)            │ │                       │
+                                                       │ └── to_print: list[Task]┘
+                                                       V
+                                                [HandlerRegistry]
+                                                (by task_type)
+```
+
+- `AsyncTaskQueue` — обёртка над `asyncio.PriorityQueue`. `maxsize` даёт естественную обеспечивает обратное давление. Реализованы `task_done`/`join` для учета обработки задач
+- `AsyncTransmitter` — на каждый источник своя корутина(drain)
+- `TaskHandlerProtocol` — async-контракт `task_type` + `handle_task`. Реализации: `EmailHandler`, `NotificationHandler`, `StatsHandler` — заглушки
+- `HandlerRegistry` — реестр обработчиков по `task_type`
+- `Executor` — n воркеров разбирают очередь, диспатчат на handler из реестра, обновляют статус задачи, накапливают в `to_print`. `run()` ждёт `queue.join()` — все put сбалансированы task_done
+- `print_summary` в cli_async — итоговая сводка: разбивка по статусам, типам, список FAILED.
+
+Запуск: `uv run python -m src.main_async`
 
 ## Структура
 
 ```
 src/
-├── domain/                 # Чистая модель, без IO
-│   ├── task.py             # Task + TaskStatus
-│   ├── task_descriptors.py # Дескрипторы валидации полей Task
-│   ├── exceptions.py       # Иерархия TaskError
-│   └── source_protocol.py  # TaskSourceProtocol (Protocol + runtime_checkable)
-├── app/                    # Прикладной слой
-│   ├── transmitter.py      # Сборка задач из каждого источника + push в очередь
-│   ├── queue.py            # TaskQueue (heapq) + TaskIterator + ленивые фильтры
-│   └── sources/            # Конкретные источники + реестр фабрик
-│       ├── registry.py
-│       ├── setup_registry.py
-│       ├── file_source.py
-│       ├── gen_source.py   # Поддерживает infinite=True
-│       └── api_source.py
+├── domain/
+│   ├── task.py             # Модель задачи(Task) и дескрипторы
+│   ├── task_descriptors.py
+│   └── exceptions.py       # Иерархия исключений
+├── app/
+│   ├── queue.py            # sync TaskQueue + TaskIterator + ленивые фильтры
+│   ├── transmitter.py      # sync Transmitter
+│   ├── async_queue.py      # async AsyncTaskQueue (PriorityQueue)
+│   ├── async_transmitter.py  # async AsyncTransmitter
+│   ├── sources/            # sync sources: File, Gen, API, SRCRegistry
+│   ├── sources_async/
+│   └── handlers/           # TaskHandlerProtocol + EmailHandler, NotificationHandler, StatsHandler + HandlerRegistry
 ├── delivery/
-│   └── cli.py              # Демонстрация повторного обхода и цепочек фильтров
+│   ├── cli.py              # вывод задач из sync-очереди
+│   ├── cli_async.py        # вывод задач для async pipeline
+│   └── executor.py         # async Executor (workers, dispatch, to_print)
 ├── infra/
 │   ├── config.py           # dictConfig для логгера
-│   └── logger.py           # main_logger
-└── main.py                 # source → transmitter → queue → cli
+│   └── logger.py
+├── main.py                 # sync entrypoint
+└── main_async.py           # async entrypoint
 
-tests/unit/                 # pytest, фикстуры в conftest.py
+tests/unit/                 # pytest + pytest-asyncio
 fake_data/tasks.json        # JSONL для FileTaskSource
-logs/                       # Логи (создаются при запуске)
 ```
-
-## Установка и запуск
-
-```bash
-uv sync
-uv run python -m src.main
-```
-
-Ожидается файл `fake_data/tasks.json` в формате JSONL (одна строка — один JSON с полями `task_type`, `description`, `priority`, `payload`).
 
 ## Тесты
 
